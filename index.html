@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Laporan Keuangan Bulanan</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Pencatatan harian</p>
+        <h1>Laporan Keuangan Bulanan</h1>
+        <p class="subtitle">Catat uang masuk dan keluar, lalu lihat ringkasan laba rugi setiap bulan.</p>
+      </div>
+      <div class="month-control" aria-label="Filter bulan laporan">
+        <label for="reportMonth">Bulan laporan</label>
+        <input id="reportMonth" type="month">
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <section class="recovery-panel" id="recoveryPanel" hidden>
+        <div>
+          <strong>Data tersimpan tidak bisa dibaca.</strong>
+          <p>Data di browser kemungkinan rusak. Import file backup JSON untuk memulihkan transaksi Anda.</p>
+        </div>
+        <label class="file-button">
+          Import backup JSON
+          <input id="recoveryImport" type="file" accept="application/json,.json">
+        </label>
+      </section>
+
+      <section class="summary-grid" aria-label="Ringkasan laba rugi" aria-live="polite">
+        <article class="summary-card income">
+          <span>Total uang masuk</span>
+          <strong id="totalIncome">Rp0</strong>
+        </article>
+        <article class="summary-card expense">
+          <span>Total uang keluar</span>
+          <strong id="totalExpense">Rp0</strong>
+        </article>
+        <article class="summary-card result" id="resultCard">
+          <span>Hasil akhir</span>
+          <strong id="netTotal">Rp0</strong>
+          <small id="resultLabel">Belum ada transaksi</small>
+        </article>
+      </section>
+
+      <section class="health-panel" aria-live="polite">
+        <div>
+          <p class="eyebrow">Kesimpulan</p>
+          <h2 id="healthTitle">Belum ada data keuangan</h2>
+        </div>
+        <p id="healthDescription">Masukkan transaksi uang masuk dan uang keluar agar aplikasi bisa membaca kondisi keuangan bulan ini.</p>
+        <div class="health-metrics">
+          <span id="expenseRatioLabel">Rasio pengeluaran: 0%</span>
+          <span id="marginLabel">Margin laba: 0%</span>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <form class="entry-panel" id="transactionForm" novalidate>
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Input transaksi</p>
+              <h2>Catatan hari ini</h2>
+            </div>
+            <button class="ghost-button" type="button" id="clearFormButton">Bersihkan</button>
+          </div>
+
+          <input id="editingId" type="hidden">
+
+          <div class="field">
+            <label for="transactionDate">Tanggal</label>
+            <input id="transactionDate" type="date" required>
+            <small class="field-error" id="dateError"></small>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Jenis transaksi</span>
+            <div class="segmented" role="radiogroup" aria-label="Jenis transaksi">
+              <input id="typeIncome" name="transactionType" type="radio" value="income" checked>
+              <label for="typeIncome">Uang masuk</label>
+              <input id="typeExpense" name="transactionType" type="radio" value="expense">
+              <label for="typeExpense">Uang keluar</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="amount">Nominal</label>
+            <div class="money-input">
+              <span>Rp</span>
+              <input id="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
+            </div>
+            <small class="field-hint">Maksimal Rp999.999.999.999</small>
+            <small class="field-error" id="amountError"></small>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="note">Catatan</label>
+              <small id="noteCounter">0/180</small>
+            </div>
+            <textarea id="note" rows="4" maxlength="180" placeholder="Contoh: penjualan, belanja bahan, bayar listrik" required></textarea>
+            <small class="field-error" id="noteError"></small>
+          </div>
+
+          <button class="primary-button" type="submit" id="submitButton">Simpan transaksi</button>
+        </form>
+
+        <section class="history-panel">
+          <div class="panel-head history-head">
+            <div>
+              <p class="eyebrow">Riwayat</p>
+              <h2>Daftar transaksi</h2>
+            </div>
+            <div class="actions">
+              <button class="ghost-button" type="button" id="exportCsvButton">Ekspor CSV</button>
+              <button class="ghost-button" type="button" id="backupJsonButton">Backup JSON</button>
+              <label class="ghost-button file-button">
+                Import JSON
+                <input id="importJsonInput" type="file" accept="application/json,.json">
+              </label>
+              <button class="danger-button" type="button" id="resetButton">Hapus semua</button>
+            </div>
+          </div>
+
+          <div class="filter-bar" aria-label="Filter transaksi">
+            <div class="field compact-field">
+              <label for="searchInput">Cari catatan</label>
+              <input id="searchInput" type="search" placeholder="Cari transaksi...">
+            </div>
+            <div class="field compact-field">
+              <label for="typeFilter">Jenis</label>
+              <select id="typeFilter">
+                <option value="all">Semua jenis</option>
+                <option value="income">Uang masuk</option>
+                <option value="expense">Uang keluar</option>
+              </select>
+            </div>
+          </div>
+
+          <p class="result-count" id="resultCount">Menampilkan 0 transaksi bulan ini dari 0 total transaksi.</p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Jenis</th>
+                  <th>Catatan</th>
+                  <th class="align-right">Nominal</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="transactionTable"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState">
+              <strong>Belum ada transaksi.</strong>
+              <span>Data masih kosong dan siap mulai diisi pada 1 Juni 2026.</span>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <div class="modal-backdrop" id="deleteModal" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <h2 id="deleteModalTitle">Hapus semua data?</h2>
+        <p>Unduh backup terlebih dahulu jika data ini masih dibutuhkan. Untuk melanjutkan, ketik <strong>HAPUS</strong>.</p>
+        <label for="deleteConfirmInput">Konfirmasi</label>
+        <input id="deleteConfirmInput" type="text" autocomplete="off" placeholder="Ketik HAPUS">
+        <small class="field-error" id="deleteConfirmError"></small>
+        <div class="modal-actions">
+          <button class="ghost-button" type="button" id="cancelDeleteButton">Batal</button>
+          <button class="danger-button" type="button" id="confirmDeleteButton" disabled>Hapus permanen</button>
+        </div>
+      </section>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
